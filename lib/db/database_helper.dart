@@ -30,7 +30,8 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE Users(
         userName TEXT NOT NULL PRIMARY KEY,
-        moves INTEGER NOT NULL
+        moves INTEGER NOT NULL,
+        intentos INTEGER NOT NULL
       )
     ''');
   }
@@ -42,7 +43,8 @@ class DatabaseHelper {
       'Users',
       {
         'userName': userName,
-        'moves': 0,
+        'moves': 999999,
+        'intentos': 0
       },
       conflictAlgorithm: ConflictAlgorithm.ignore,
     );
@@ -53,7 +55,15 @@ class DatabaseHelper {
 
     return await db.query(
       'Users',
-      orderBy: 'moves ASC',
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getRankingUsers() async {
+    final db = await database;
+
+    return await db.query(
+      'Users',
+      orderBy: 'moves ASC, intentos ASC',
     );
   }
 
@@ -74,15 +84,27 @@ class DatabaseHelper {
     return null;
   }
 
-  Future<int> updateUser(String userName, int moves) async {
+  Future<void> updateUser(String nombre, int moves) async {
     final db = await database;
 
-    return await db.update(
+    final resultado = await db.query(
       'Users',
-      {'moves': moves},
       where: 'userName = ?',
-      whereArgs: [userName],
+      whereArgs: [nombre],
     );
+
+    if (resultado.isNotEmpty) {
+      final bestMoves = resultado.first['moves'] as int;
+
+      if (moves < bestMoves) {
+        await db.update(
+          'Users',
+          {'moves': moves},
+          where: 'userName = ?',
+          whereArgs: [nombre],
+        );
+      }
+    }
   }
 
   Future<int> deleteUser(String userName) async {
@@ -92,6 +114,16 @@ class DatabaseHelper {
       'Users',
       where: 'userName = ?',
       whereArgs: [userName],
+    );
+  }
+
+  Future<void> userStartsGame(String name) async {
+    final db = await database;
+    final user = await getUser(name);
+
+    await db.rawUpdate(
+      'UPDATE Users SET intentos = intentos + 1 WHERE userName = ?',
+      [name],
     );
   }
 }

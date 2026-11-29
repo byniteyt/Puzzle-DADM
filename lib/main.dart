@@ -75,7 +75,7 @@ class _MyHomePageState extends State<MyHomePage> {
   List<Map<String, dynamic>> ranking = [];
 
   Future<void> cargarRanking() async {
-    final usuarios = await DatabaseHelper.instance.getUsers();
+    final usuarios = await DatabaseHelper.instance.getRankingUsers();
 
     setState(() {
       ranking = usuarios;
@@ -105,6 +105,10 @@ class _MyHomePageState extends State<MyHomePage> {
       case 1:
         page = MeterUsuario(
           onStart: (nombre) {
+            onRanking: () async {
+              await cargarRanking();
+              cambiarPantalla(4);
+            };
             setState(() {
               usuario = nombre;
               selectedIndex = 2;
@@ -115,8 +119,8 @@ class _MyHomePageState extends State<MyHomePage> {
 
       case 2:
         page = Puzzle(
+          usuario: usuario,
           onFinish: () async {
-
             final usuarios = await DatabaseHelper.instance.getUsers();
 
             setState(() {

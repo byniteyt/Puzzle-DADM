@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'db/database_helper.dart';
 
 class PuzzleData {
   static const double ancho = 800;
@@ -385,9 +386,13 @@ class PuzzleMovement {
 
 class Puzzle extends StatefulWidget {
   final VoidCallback? onFinish;
+  final VoidCallback? onRanking;
+  final String usuario;
 
   const Puzzle({
     super.key,
+    required this.usuario,
+    this.onRanking,
     this.onFinish,
   });
 
@@ -409,6 +414,7 @@ class _PuzzleState extends State<Puzzle> {
   late final PuzzleMovement movimiento;
 
   bool mostrarColisiones = true;
+  bool hasMoved = false; // comprobamos si ha movido pieza o aún no
   int movimientos = 0; //contador movimientos
   bool movimientoContado = false; //bool para la cuenta
   int? piezaSeleccionada;
@@ -502,19 +508,32 @@ class _PuzzleState extends State<Puzzle> {
     }
   }
 
-  void finalizarArrastre(int indice) {
+  void finalizarArrastre(int indice) async {
     if (piezaSeleccionada == indice) {
       setState(() {
         piezaSeleccionada = null;
       });
     }
+    if (!hasMoved) {
+      hasMoved = true;
+      await DatabaseHelper.instance.userStartsGame(widget.usuario);
+    }
   }
 
-  void comprobarVictoria(
-    int indice,
-    Offset nuevaPosicion,
-  ) {
-    if (indice == 8 && colisiones.bombillaEnObjetivo(nuevaPosicion)) {
+  Future<void> comprobarVictoria(
+      int indice,
+      Offset nuevaPosicion,
+      ) async {
+    if (indice == 8 &&
+        colisiones.bombillaEnObjetivo(nuevaPosicion)) {
+
+      await DatabaseHelper.instance.updateUser(
+        widget.usuario,
+        movimientos,
+      );
+
+      if (!mounted) return;
+
       widget.onFinish?.call();
     }
   }

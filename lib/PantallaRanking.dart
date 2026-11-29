@@ -1,8 +1,6 @@
-
 import 'package:flutter/material.dart';
 
 class Pantallaranking extends StatelessWidget {
-
   final List<Map<String, dynamic>> ranking;
   final VoidCallback onMenu;
 
@@ -14,10 +12,8 @@ class Pantallaranking extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return Column(
       children: [
-
         const SizedBox(height: 30),
 
         const Text(
@@ -38,15 +34,19 @@ class Pantallaranking extends StatelessWidget {
               : ListView.builder(
             itemCount: ranking.length,
             itemBuilder: (context, index) {
-
               final usuario = ranking[index];
 
               return Card(
                 child: ListTile(
                   leading: Text('${index + 1}º'),
                   title: Text(usuario['userName']),
-                  trailing: Text(
-                    '${usuario['moves']} movimientos',
+                  trailing: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text('${usuario['moves']} movimientos'),
+                      Text('${usuario['intentos']} intentos'),
+                    ],
                   ),
                 ),
               );
