@@ -759,11 +759,14 @@ class _PuzzleState extends State<Puzzle> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   construirContadorMovimientos(),
+                  const SizedBox(height: 8),
                   construirBotonColisiones(),
+                  const SizedBox(height: 8),
                   construirBotonPausa(),
                 ],
               ),
