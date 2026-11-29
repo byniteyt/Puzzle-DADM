@@ -23,7 +23,17 @@ class MainMenu extends StatelessWidget {
               fontWeight: FontWeight.bold),
         ),
 
+        const SizedBox(height: 20),
+
+        Image.asset(
+          'img/Inicio.png',
+          width: 500,
+          height: 300,
+          fit: BoxFit.contain,
+        ),
+
         const SizedBox(height: 40),
+
 
         ElevatedButton.icon(
           onPressed: onPlay,
