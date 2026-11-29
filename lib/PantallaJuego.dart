@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'db/database_helper.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 class PuzzleData {
   static const double ancho = 800;
@@ -163,9 +164,9 @@ class PuzzleCollision {
   });
 
   List<Offset> obtenerPuntos(
-    int indice,
-    Offset posicion,
-  ) {
+      int indice,
+      Offset posicion,
+      ) {
     return hitboxes[indice].map((punto) {
       return Offset(
         posicion.dx + punto.dx * tamanos[indice].width,
@@ -193,9 +194,9 @@ class PuzzleCollision {
   }
 
   bool puntoDentroPoligono(
-    Offset punto,
-    List<Offset> poligono,
-  ) {
+      Offset punto,
+      List<Offset> poligono,
+      ) {
     bool dentro = false;
 
     for (int i = 0, j = poligono.length - 1; i < poligono.length; j = i++) {
@@ -215,19 +216,19 @@ class PuzzleCollision {
   }
 
   double orientacion(
-    Offset a,
-    Offset b,
-    Offset c,
-  ) {
+      Offset a,
+      Offset b,
+      Offset c,
+      ) {
     return (b.dx - a.dx) * (c.dy - a.dy) - (b.dy - a.dy) * (c.dx - a.dx);
   }
 
   bool segmentosSeCruzan(
-    Offset a,
-    Offset b,
-    Offset c,
-    Offset d,
-  ) {
+      Offset a,
+      Offset b,
+      Offset c,
+      Offset d,
+      ) {
     const epsilon = 0.000001;
 
     final o1 = orientacion(a, b, c);
@@ -236,14 +237,14 @@ class PuzzleCollision {
     final o4 = orientacion(c, d, b);
 
     return ((o1 > epsilon && o2 < -epsilon) ||
-            (o1 < -epsilon && o2 > epsilon)) &&
+        (o1 < -epsilon && o2 > epsilon)) &&
         ((o3 > epsilon && o4 < -epsilon) || (o3 < -epsilon && o4 > epsilon));
   }
 
   bool poligonosColisionan(
-    List<Offset> a,
-    List<Offset> b,
-  ) {
+      List<Offset> a,
+      List<Offset> b,
+      ) {
     for (int i = 0; i < a.length; i++) {
       final a1 = a[i];
       final a2 = a[(i + 1) % a.length];
@@ -274,9 +275,9 @@ class PuzzleCollision {
   }
 
   bool fueraDelMarco(
-    int indice,
-    Offset nuevaPosicion,
-  ) {
+      int indice,
+      Offset nuevaPosicion,
+      ) {
     final puntos = obtenerPuntos(indice, nuevaPosicion);
     final marco = obtenerPuntosMarco();
 
@@ -304,10 +305,10 @@ class PuzzleCollision {
   }
 
   bool hayColision(
-    int indice,
-    Offset nuevaPosicion,
-    List<Offset> posiciones,
-  ) {
+      int indice,
+      Offset nuevaPosicion,
+      List<Offset> posiciones,
+      ) {
     final nuevosPuntos = obtenerPuntos(indice, nuevaPosicion);
 
     for (int i = 0; i < posiciones.length; i++) {
@@ -324,10 +325,10 @@ class PuzzleCollision {
   }
 
   bool movimientoValido(
-    int indice,
-    Offset posicion,
-    List<Offset> posiciones,
-  ) {
+      int indice,
+      Offset posicion,
+      List<Offset> posiciones,
+      ) {
     return !fueraDelMarco(indice, posicion) &&
         !hayColision(indice, posicion, posiciones);
   }
@@ -345,12 +346,12 @@ class PuzzleMovement {
   PuzzleMovement(this.colisiones);
 
   Offset moverEnEje(
-    int indice,
-    Offset actual,
-    double destino,
-    bool horizontal,
-    List<Offset> posiciones,
-  ) {
+      int indice,
+      Offset actual,
+      double destino,
+      bool horizontal,
+      List<Offset> posiciones,
+      ) {
     double inicio = horizontal ? actual.dx : actual.dy;
     double diferencia = destino - inicio;
     int pasos = (diferencia.abs() / 2).ceil();
@@ -387,6 +388,7 @@ class PuzzleMovement {
 class Puzzle extends StatefulWidget {
   final VoidCallback? onFinish;
   final VoidCallback? onRanking;
+  final VoidCallback? onMenu;
   final String usuario;
 
   const Puzzle({
@@ -394,6 +396,7 @@ class Puzzle extends StatefulWidget {
     required this.usuario,
     this.onRanking,
     this.onFinish,
+    this.onMenu,
   });
 
   @override
@@ -402,7 +405,7 @@ class Puzzle extends StatefulWidget {
 
 class _PuzzleState extends State<Puzzle> {
   final PuzzleData datos = PuzzleData();
-
+  final AudioPlayer _audioPlayer = AudioPlayer(); //audio
   late final List<Size> tamanos;
   late final List<Offset> posiciones;
   late final List<String> imagenes;
@@ -420,6 +423,7 @@ class _PuzzleState extends State<Puzzle> {
   int? piezaSeleccionada;
   final GlobalKey puzzleKey = GlobalKey();
   Offset desplazamientoAgarre = Offset.zero;
+  double _volumenMusica = 0.5;
 
   @override
   void initState() {
@@ -439,6 +443,22 @@ class _PuzzleState extends State<Puzzle> {
       objetivo: objetivo,
     );
     movimiento = PuzzleMovement(colisiones);
+
+    _iniciarMusica();
+  }
+
+  Future<void> _iniciarMusica() async {
+    await _audioPlayer.setReleaseMode(ReleaseMode.loop);
+    await _audioPlayer.setVolume(_volumenMusica);
+    await _audioPlayer.play(
+      AssetSource('audio/musica_fondo.mp3', mimeType: 'audio/mpeg'),
+    );
+  }
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    super.dispose();
   }
 
   void iniciarArrastre(
@@ -459,19 +479,20 @@ class _PuzzleState extends State<Puzzle> {
       setState(() {
         piezaSeleccionada = indice;
         desplazamientoAgarre = punto - posiciones[indice];
-        movimientoContado = false; //reiniciar el booleano para poder volver a contar
+        movimientoContado =
+        false; //reiniciar el booleano para poder volver a contar
       });
     }
   }
 
   void actualizarArrastre(
-    int indice,
-    DragUpdateDetails details,
-  ) {
+      int indice,
+      DragUpdateDetails details,
+      ) {
     if (piezaSeleccionada != indice) return;
 
     final RenderBox caja =
-        puzzleKey.currentContext!.findRenderObject() as RenderBox;
+    puzzleKey.currentContext!.findRenderObject() as RenderBox;
 
     final puntero = caja.globalToLocal(details.globalPosition);
 
@@ -500,7 +521,8 @@ class _PuzzleState extends State<Puzzle> {
         posiciones[indice] = nueva;
         if (!movimientoContado) {
           movimientos++; //sumar al contador
-          movimientoContado = true;// 'dirty flag' para evitar problemas de conteo
+          movimientoContado =
+          true; // 'dirty flag' para evitar problemas de conteo
         }
       });
 
@@ -524,9 +546,7 @@ class _PuzzleState extends State<Puzzle> {
       int indice,
       Offset nuevaPosicion,
       ) async {
-    if (indice == 8 &&
-        colisiones.bombillaEnObjetivo(nuevaPosicion)) {
-
+    if (indice == 8 && colisiones.bombillaEnObjetivo(nuevaPosicion)) {
       await DatabaseHelper.instance.updateUser(
         widget.usuario,
         movimientos,
@@ -582,6 +602,85 @@ class _PuzzleState extends State<Puzzle> {
     );
   }
 
+  void _mostrarMenuPausa() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text(
+                'PAUSA',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Volumen de la música'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(
+                        _volumenMusica == 0
+                            ? Icons.volume_off
+                            : Icons.volume_up,
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: _volumenMusica,
+                          min: 0.0,
+                          max: 1.0,
+                          onChanged: (nuevoVolumen) {
+                            setDialogState(() {
+                              _volumenMusica = nuevoVolumen;
+                            });
+                            setState(() {
+                              _volumenMusica = nuevoVolumen;
+                            });
+                            _audioPlayer.setVolume(nuevoVolumen);
+                          },
+                        ),
+                      ),
+                      Text('${(_volumenMusica * 100).round()}%'),
+                    ],
+                  ),
+                ],
+              ),
+              actionsAlignment: MainAxisAlignment.spaceEvenly,
+              actions: [
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                  },
+                  icon: const Icon(Icons.play_arrow),
+                  label: const Text('Reanudar'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                    widget.onMenu?.call();
+                  },
+                  icon: const Icon(Icons.home),
+                  label: const Text('Inicio'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget construirBotonPausa() {
+    return ElevatedButton.icon(
+      onPressed: _mostrarMenuPausa,
+      icon: const Icon(Icons.pause),
+      label: const Text('Pausa'),
+    );
+  }
+
   Widget construirColisiones() {
     return Positioned.fill(
       child: IgnorePointer(
@@ -600,9 +699,9 @@ class _PuzzleState extends State<Puzzle> {
   }
 
   Widget construirTablero(
-    double anchoPuzzle,
-    double altoPuzzle,
-  ) {
+      double anchoPuzzle,
+      double altoPuzzle,
+      ) {
     return SizedBox(
       width: anchoPuzzle,
       height: altoPuzzle,
@@ -629,6 +728,7 @@ class _PuzzleState extends State<Puzzle> {
       ),
     );
   }
+
   //el contador de los movimientos en pantalla
   Widget construirContadorMovimientos() {
     return Text(
@@ -639,6 +739,7 @@ class _PuzzleState extends State<Puzzle> {
       ),
     );
   }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -663,6 +764,7 @@ class _PuzzleState extends State<Puzzle> {
                 children: [
                   construirContadorMovimientos(),
                   construirBotonColisiones(),
+                  construirBotonPausa(),
                 ],
               ),
             ),
@@ -699,11 +801,11 @@ class HitboxPainter extends CustomPainter {
   });
 
   void dibujarPoligono(
-    Canvas canvas,
-    List<Offset> puntos,
-    Color color,
-    double grosor,
-  ) {
+      Canvas canvas,
+      List<Offset> puntos,
+      Color color,
+      double grosor,
+      ) {
     final path = Path();
 
     for (int i = 0; i < puntos.length; i++) {
@@ -767,7 +869,7 @@ class HitboxPainter extends CustomPainter {
       }).toList();
 
       final color =
-          piezaSeleccionada == i ? Colors.yellow : Colors.greenAccent;
+      piezaSeleccionada == i ? Colors.yellow : Colors.greenAccent;
 
       dibujarPoligono(
         canvas,

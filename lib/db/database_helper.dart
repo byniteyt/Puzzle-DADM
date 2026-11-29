@@ -63,6 +63,8 @@ class DatabaseHelper {
 
     return await db.query(
       'Users',
+      where: 'moves < ?',
+      whereArgs: [999999], //si te sales de la partida, no apareces en el ranking
       orderBy: 'moves ASC, intentos ASC',
     );
   }
