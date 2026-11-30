@@ -76,7 +76,6 @@ class DatabaseHelper {
       'Users',
       where: 'userName = ?',
       whereArgs: [userName],
-      limit: 1,
     );
 
     if (result.isNotEmpty) {
@@ -121,7 +120,6 @@ class DatabaseHelper {
 
   Future<void> userStartsGame(String name) async {
     final db = await database;
-    final user = await getUser(name);
 
     await db.rawUpdate(
       'UPDATE Users SET intentos = intentos + 1 WHERE userName = ?',
